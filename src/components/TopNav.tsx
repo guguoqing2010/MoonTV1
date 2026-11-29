@@ -43,9 +43,11 @@ import SourceSelector from './SourceSelector';
 import { ThemeToggle } from './ThemeToggle';
 import useNavAutoHide from './useNavAutoHide';
 import { UserMenu } from './UserMenu';
+
 interface TopNavProps {
   activePath?: string;
 }
+
 const TopNav = ({ activePath }: TopNavProps) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -67,14 +69,13 @@ const TopNav = ({ activePath }: TopNavProps) => {
   const [downloadTaskCount, setDownloadTaskCount] = useState(0);
   const [simpleMode, setSimpleMode] = useState(false);
   const [isClient, setIsClient] = useState(false);
-  // 用户自定义的菜单顺序（长按拖动调整后持久化到 localStorage）
   const [menuOrder, setMenuOrder] = useState<string[]>([]);
-  // 自动隐藏导航栏（仅桌面端）：默认收起，指针移到屏幕顶部边缘时展开
   const {
     enabled: autoHideNav,
     hidden: autoHideNavHidden,
     navRef,
   } = useNavAutoHide();
+
   useEffect(() => {
     const updateTaskCount = () => {
       if (typeof window === 'undefined') return;
@@ -110,13 +111,13 @@ const TopNav = ({ activePath }: TopNavProps) => {
       );
     };
   }, []);
+
   useEffect(() => {
     setIsClient(true);
     if (typeof window !== 'undefined') {
       const s = localStorage.getItem('simpleMode');
       if (s !== null) setSimpleMode(JSON.parse(s));
     }
-    // 读取自定义菜单顺序，并订阅同标签页内的排序变更
     setMenuOrder(loadNavMenuOrder());
     const onOrderUpdated = () => setMenuOrder(loadNavMenuOrder());
     window.addEventListener(NAV_ORDER_UPDATED_EVENT, onOrderUpdated);
@@ -130,6 +131,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
       unsubscribe();
     };
   }, []);
+
   useEffect(() => {
     if (activePath) {
       setActive(activePath);
@@ -138,6 +140,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
       setActive(qs ? `${pathname}?${qs}` : pathname);
     }
   }, [activePath, pathname, searchParams]);
+
   useEffect(() => {
     if (pathname === '/search') {
       const q = searchParams.get('q');
@@ -146,7 +149,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
       if (src) setSearchSources(src.split(','));
     }
   }, [pathname, searchParams]);
-  /* ★ 导航左侧菜单：含「首页」，key 用于长按拖动排序后的顺序持久化 */
+
   const allMenuItems = [
     { icon: Home, label: '首页', href: '/', isHome: true },
     { icon: Film, label: '电影', href: '/douban?type=movie', isHome: false },
@@ -163,21 +166,22 @@ const TopNav = ({ activePath }: TopNavProps) => {
     { icon: Trophy, label: '榜单', href: '/ranking', isHome: false },
     { icon: UsersRound, label: '观影室', href: '/watch-room', isHome: false },
   ];
-  /* 简洁模式：仅保留首页与观影室 */
+
   const visibleMenuItems = allMenuItems.filter((item) =>
     item.isHome ? !simpleMode : !simpleMode || item.href === '/watch-room'
   );
-  /* 套用用户自定义顺序（未记录顺序的项保持原始相对顺序排在后面） */
+
   const orderedMenuItems = applyNavMenuOrder(
     visibleMenuItems,
     (item) => item.href,
     menuOrder
   );
-  /* 长按拖动结束后保存新顺序 */
+
   const handleMenuReorder = (order: string[]) => {
     setMenuOrder(order);
     saveNavMenuOrder(order);
   };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
@@ -191,11 +195,13 @@ const TopNav = ({ activePath }: TopNavProps) => {
     setShowSuggestions(false);
     setShowHistory(false);
   };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
     setShowSuggestions(e.target.value.trim().length > 0);
     setShowHistory(false);
   };
+
   const handleSuggestionSelect = (s: string) => {
     setSearchQuery(s);
     setShowSuggestions(false);
@@ -207,15 +213,18 @@ const TopNav = ({ activePath }: TopNavProps) => {
     if (searchSources.length > 0) p.set('sources', searchSources.join(','));
     router.push(`/search?${p.toString()}`);
   };
+
   const handleInputFocus = () => {
     if (searchQuery.trim().length > 0) setShowSuggestions(true);
     setShowHistory(false);
   };
+
   const clearSearch = () => {
     setSearchQuery('');
     setShowSuggestions(false);
     searchInputRef.current?.focus();
   };
+
   const handleHistoryClick = (item: string) => {
     setSearchQuery(item);
     setShowHistory(false);
@@ -226,17 +235,19 @@ const TopNav = ({ activePath }: TopNavProps) => {
     if (searchSources.length > 0) p.set('sources', searchSources.join(','));
     router.push(`/search?${p.toString()}`);
   };
+
   const handleDeleteHistory = async (item: string, e: React.MouseEvent) => {
     e.stopPropagation();
     await deleteSearchHistory(item);
   };
+
   const handleClearAllHistory = async () => {
     await clearSearchHistory();
     setShowHistory(false);
   };
+
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      // 搜索源设置弹窗通过 Portal 挂在 body 上，点击其内部不应关闭搜索栏
       const target = e.target as Element | null;
       if (target?.closest?.('[data-source-settings-modal]')) return;
       if (
@@ -252,6 +263,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [showSearchBar, openFilter, showHistory]);
+
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
@@ -267,7 +279,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [showHistory]);
-  /* ★ 搜索栏：items-stretch 让源选择器与输入框等高，不再各自决定高度 */
+
   const searchBarContent = (
     <div
       className='top-nav__search flex items-stretch'
@@ -285,7 +297,7 @@ const TopNav = ({ activePath }: TopNavProps) => {
       </div>
       <div className='relative flex-1'>
         <form onSubmit={handleSearch} className='relative h-full'>
-          <Search className='top-nav__search-icon absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500' />
+          <Search className='top-nav__search-icon absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500' />
           <input
             ref={searchInputRef}
             type='text'
@@ -293,14 +305,14 @@ const TopNav = ({ activePath }: TopNavProps) => {
             onChange={handleInputChange}
             onFocus={handleInputFocus}
             placeholder='搜索电影、电视剧...'
-            className='top-nav__searchbox w-full h-full rounded-r-lg rounded-l-none bg-gray-100/80 py-2 pl-9 pr-9 text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white transition-all duration-200 border border-gray-200/50 border-l-0 dark:bg-gray-800 dark:text-gray-300 dark:focus:bg-gray-700 dark:border-gray-700'
+            className='top-nav__searchbox w-full h-full rounded-r-xl rounded-l-none bg-zinc-100/90 py-2 pl-9 pr-9 text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all duration-200 border border-zinc-200/80 border-l-0 dark:bg-zinc-900/90 dark:text-zinc-100 dark:focus:bg-zinc-900 dark:border-white/10'
           />
           <div className='absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 h-full justify-end'>
             {searchQuery && (
               <button
                 type='button'
                 onClick={clearSearch}
-                className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors flex-shrink-0'
+                className='text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors flex-shrink-0'
               >
                 <X className='top-nav__icon' />
               </button>
@@ -309,12 +321,12 @@ const TopNav = ({ activePath }: TopNavProps) => {
               ref={historyButtonRef}
               type='button'
               onClick={() => setShowHistory((v) => !v)}
-              className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors relative flex-shrink-0'
+              className='text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors relative flex-shrink-0'
               title='搜索历史'
             >
               <History className='top-nav__icon' />
               {searchHistory.length > 0 && (
-                <span className='top-nav__badge w-2 h-2 bg-green-500 rounded-full' />
+                <span className='top-nav__badge w-2 h-2 bg-emerald-500 rounded-full' />
               )}
             </button>
           </div>
@@ -328,15 +340,15 @@ const TopNav = ({ activePath }: TopNavProps) => {
         {showHistory && searchHistory.length > 0 && (
           <div
             ref={historyPopupRef}
-            className='absolute top-full right-0 mt-2 w-full min-w-[280px] max-w-[420px] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-96 overflow-y-auto z-50'
+            className='absolute top-full right-0 mt-2 w-full min-w-[280px] max-w-[420px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-black/10 dark:border-white/10 rounded-xl shadow-2xl max-h-96 overflow-y-auto z-50'
           >
-            <div className='p-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between'>
-              <h3 className='text-sm font-semibold text-gray-700 dark:text-gray-300'>
+            <div className='p-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between'>
+              <h3 className='text-xs font-semibold text-zinc-700 dark:text-zinc-300'>
                 搜索历史
               </h3>
               <button
                 onClick={handleClearAllHistory}
-                className='text-xs text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-500 transition-colors'
+                className='text-xs text-zinc-500 hover:text-rose-500 dark:text-zinc-400 dark:hover:text-rose-400 transition-colors'
               >
                 清空全部
               </button>
@@ -345,18 +357,18 @@ const TopNav = ({ activePath }: TopNavProps) => {
               {searchHistory.map((item, i) => (
                 <div
                   key={`history-${item}-${i}`}
-                  className='group flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer'
+                  className='group flex items-center justify-between px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors cursor-pointer'
                   onClick={() => handleHistoryClick(item)}
                 >
-                  <span className='text-sm text-gray-700 dark:text-gray-300 truncate flex-1'>
+                  <span className='text-sm text-zinc-700 dark:text-zinc-200 truncate flex-1'>
                     {item}
                   </span>
                   <button
                     onClick={(e) => handleDeleteHistory(item, e)}
-                    className='ml-2 text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-500 transition-colors'
+                    className='ml-2 text-zinc-400 hover:text-rose-500 dark:text-zinc-500 dark:hover:text-rose-400 transition-colors'
                     title='删除'
                   >
-                    <Trash2 className='h-3 w-3' />
+                    <Trash2 className='h-3.5 w-3.5' />
                   </button>
                 </div>
               ))}
@@ -366,26 +378,27 @@ const TopNav = ({ activePath }: TopNavProps) => {
       </div>
     </div>
   );
-  /* ★ 搜索触发按钮：使用刚性尺寸，展开/收起不影响布局 */
+
   const searchButton = (
     <button
       onClick={() => {
         setShowSearchBar(true);
         setTimeout(() => searchInputRef.current?.focus(), 300);
       }}
-      className='top-nav__search-trigger text-gray-700 hover:bg-gray-100/50 hover:text-green-600 rounded-lg transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50 flex-shrink-0'
+      className='top-nav__search-trigger text-zinc-700 hover:bg-black/5 hover:text-emerald-600 rounded-xl transition-colors duration-200 dark:text-zinc-300 dark:hover:text-emerald-400 dark:hover:bg-white/5 flex-shrink-0'
       title='搜索'
     >
       <Search className='top-nav__icon' />
     </button>
   );
+
   return (
     <>
       <header
         ref={(element) => {
           navRef.current = element;
         }}
-        className={`top-nav hidden md:block z-50 w-full bg-white/80 backdrop-blur-xl border-b border-gray-200/50 shadow-sm dark:bg-gray-900/80 dark:border-gray-700/50 ${
+        className={`top-nav hidden md:block z-50 w-full bg-white/80 backdrop-blur-xl border-b border-black/5 dark:bg-[#0b0d12]/80 dark:border-white/10 ${
           autoHideNav
             ? 'fixed left-0 right-0 top-0 transition-[transform,opacity] duration-300 ease-out will-change-transform'
             : 'sticky top-0'
@@ -400,12 +413,12 @@ const TopNav = ({ activePath }: TopNavProps) => {
             <div className='absolute left-1/2 transform -translate-x-1/2'>
               <Link
                 href='/'
-                className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200'
+                className='flex items-center justify-center select-none hover:opacity-85 transition-opacity duration-200'
                 onClick={() => {
                   if (active !== '/') startLoading();
                 }}
               >
-                <span className='top-nav__logo font-bold text-green-600 tracking-tight'>
+                <span className='top-nav__logo font-bold bg-gradient-to-r from-emerald-500 to-teal-400 bg-clip-text text-transparent tracking-tight'>
                   {siteName}
                 </span>
               </Link>
@@ -413,18 +426,17 @@ const TopNav = ({ activePath }: TopNavProps) => {
           ) : (
             <Link
               href='/'
-              className='flex items-center justify-center select-none hover:opacity-80 transition-opacity duration-200 flex-shrink-0'
+              className='flex items-center justify-center select-none hover:opacity-85 transition-opacity duration-200 flex-shrink-0'
               onClick={() => {
                 if (active !== '/') startLoading();
               }}
             >
-              <span className='top-nav__logo font-bold text-green-600 tracking-tight'>
+              <span className='top-nav__logo font-bold bg-gradient-to-r from-emerald-500 to-teal-400 bg-clip-text text-transparent tracking-tight'>
                 {siteName}
               </span>
             </Link>
           )}
-          {/* ★ 左侧菜单统一放进固定最大宽度的横向滚动容器：
-              超出部分隐藏并可拖拽 / 滑动查看，长按菜单项还能拖动调整顺序 */}
+
           <NavScrollContainer
             className='top-nav__menu-scroll'
             activeKey={active}
@@ -457,11 +469,10 @@ const TopNav = ({ activePath }: TopNavProps) => {
                       }}
                       data-active={isActive}
                       title='长按可拖动调整位置'
-                      className='top-nav__link top-nav__link--sortable group relative flex items-center gap-2 rounded-lg text-gray-700 hover:bg-gray-100/50 hover:text-green-600 data-[active=true]:bg-green-500/10 data-[active=true]:text-green-600 font-medium transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50 dark:data-[active=true]:bg-green-500/10 dark:data-[active=true]:text-green-400'
+                      className='top-nav__link top-nav__link--sortable group relative flex items-center gap-2 rounded-xl text-zinc-600 hover:bg-black/5 hover:text-zinc-900 data-[active=true]:bg-emerald-500/12 data-[active=true]:text-emerald-600 font-medium transition-colors duration-200 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/5 dark:data-[active=true]:bg-emerald-500/15 dark:data-[active=true]:text-emerald-400'
                     >
                       <Icon className='top-nav__icon' />
                       <span className='top-nav__text'>{item.label}</span>
-                      {/* 拖动把手：悬停菜单栏时浮现，暗示可以长按拖动排序 */}
                       <GripVertical
                         aria-hidden
                         className='top-nav__drag-handle h-3 w-3 absolute -right-0.5 top-1/2 -translate-y-1/2'
@@ -471,11 +482,12 @@ const TopNav = ({ activePath }: TopNavProps) => {
                 })}
             </nav>
           </NavScrollContainer>
+
           <div className='ml-auto flex items-center justify-end flex-shrink-0'>
             {showSearchBar && searchBarContent}
             {!showSearchBar && searchButton}
           </div>
-          {/* ========== 【已修复区域】 ========== */}
+
           <div className='flex items-center gap-1 flex-shrink-0 ml-2'>
             <button
               onClick={() => {
@@ -483,28 +495,28 @@ const TopNav = ({ activePath }: TopNavProps) => {
                   window.dispatchEvent(new Event('showDownloadManager'));
                 }
               }}
-              className='top-nav__btn-rigid text-gray-700 hover:bg-gray-100/50 hover:text-green-600 rounded-lg transition-colors duration-200 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-gray-700/50'
+              className='top-nav__btn-rigid text-zinc-600 hover:bg-black/5 hover:text-emerald-600 rounded-xl transition-colors duration-200 dark:text-zinc-400 dark:hover:text-emerald-400 dark:hover:bg-white/5'
               title='下载管理器'
             >
               <Download className='top-nav__icon' />
               {downloadTaskCount > 0 && (
-                <span className='top-nav__badge bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center'>
+                <span className='top-nav__badge bg-rose-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center'>
                   {downloadTaskCount > 99 ? '99+' : downloadTaskCount}
                 </span>
               )}
             </button>
-            {/* 外层改为div，移除onClick，ThemeToggle自带button与切换逻辑 */}
+
             <div className='top-nav__btn-rigid' title='切换主题'>
               <ThemeToggle />
             </div>
+
             <div className='top-nav__btn-rigid'>
               <UserMenu />
             </div>
           </div>
-          {/* ==================================== */}
         </div>
       </header>
-      {/* 自动隐藏时导航栏脱离文档流，用占位高度跟随显隐，让页面内容一起上移 / 下移 */}
+
       {autoHideNav && (
         <div
           aria-hidden
@@ -515,4 +527,5 @@ const TopNav = ({ activePath }: TopNavProps) => {
     </>
   );
 };
+
 export default memo(TopNav);
