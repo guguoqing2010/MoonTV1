@@ -85,12 +85,12 @@ export default function VideoCard({
   const [following, setFollowing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showSources, setShowSources] = useState(false);
-  const [favoriteChecked, setFavoriteChecked] = useState(false); // 是否已经检查过收藏状态
-  const [followingChecked, setFollowingChecked] = useState(false); // 是否已经检查过追更状态
+  const [favoriteChecked, setFavoriteChecked] = useState(false);
+  const [followingChecked, setFollowingChecked] = useState(false);
   const [isActionOpen, setIsActionOpen] = useState(false);
-  const [cardIntro, setCardIntro] = useState(''); // 剧情简介（豆瓣 / Bangumi / 播放源）
-  const [cardIntroLoading, setCardIntroLoading] = useState(false); // 简介加载状态
-  const introLoadedRef = useRef<string | null>(null); // 已加载简介的条目标识
+  const [cardIntro, setCardIntro] = useState('');
+  const [cardIntroLoading, setCardIntroLoading] = useState(false);
+  const introLoadedRef = useRef<string | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressContextMenuUntil = useRef(0);
@@ -161,7 +161,6 @@ export default function VideoCard({
       : 'tv'
     : type;
 
-  // 各类卡片打开操作菜单时拉取剧情简介（来源选择统一收敛到 getIntro）
   useEffect(() => {
     if (!isActionOpen) return;
 
@@ -186,7 +185,6 @@ export default function VideoCard({
     if (introLoadedRef.current === key) return;
 
     let cancelled = false;
-    // 条目切换时先清空旧简介，避免请求失败时展示上一部影片的内容
     setCardIntro('');
     setCardIntroLoading(true);
 
@@ -217,7 +215,6 @@ export default function VideoCard({
     actualTitle,
   ]);
 
-  // 检查收藏状态函数
   const checkFavoriteStatus = useCallback(async () => {
     if (from === 'douban' || !actualSource || !actualId) return;
     try {
@@ -225,7 +222,6 @@ export default function VideoCard({
       setFavorited(fav);
       setFavoriteChecked(true);
 
-      // 延迟订阅收藏更新
       const storageKey = generateStorageKey(actualSource, actualId);
       subscribeToDataUpdates(
         'favoritesUpdated',
@@ -372,7 +368,6 @@ export default function VideoCard({
     if (from !== 'search' && from !== 'douban' && sanitizedQuery) {
       params.set('stitle', sanitizedQuery);
     }
-    // Preserve resume positions for history and following cards.
     if (
       from !== 'douban' &&
       typeof currentEpisode === 'number' &&
@@ -445,10 +440,10 @@ export default function VideoCard({
     return configs[from] || configs.search;
   }, [from, isAggregate, actualDoubanId, rate]);
 
-  // 渲染
   return (
     <div
-      className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500] [container-type:inline-size]'
+      onClick={handleClick}
+      className='group relative w-full rounded-xl bg-transparent cursor-pointer transition-all duration-300 ease-out hover:-translate-y-1 hover:z-[40] [container-type:inline-size]'
       style={{
         userSelect: 'none',
         WebkitUserSelect: 'none',
@@ -457,7 +452,6 @@ export default function VideoCard({
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        // Touch menus are handled by the stationary long-press timer only.
         if (Date.now() < suppressContextMenuUntil.current) return;
         cancelLongPress();
         setIsActionOpen(true);
@@ -501,7 +495,6 @@ export default function VideoCard({
         suppressContextMenuUntil.current = Date.now() + 800;
       }}
       onMouseEnter={() => {
-        // 收藏夹里的卡片在该分支下默认已收藏，但仍需保持与首页/历史一致的追更状态检查
         if (from === 'favorite' && !favorited) {
           setFavorited(true);
           setFavoriteChecked(true);
@@ -514,14 +507,14 @@ export default function VideoCard({
         }
       }}
     >
-      {/* 图片和播放按钮 */}
-      <div className='relative aspect-[2/3] overflow-hidden rounded-lg'>
+      {/* 海报容器 */}
+      <div className='relative aspect-[2/3] overflow-hidden rounded-xl border border-black/5 bg-zinc-100 shadow-sm ring-1 ring-inset ring-white/10 transition-all duration-300 group-hover:border-emerald-400/40 group-hover:shadow-xl dark:border-white/10 dark:bg-zinc-900'>
         {!isLoading && <ImagePlaceholder aspectRatio='aspect-[2/3]' />}
         <Image
           src={processImageUrl(actualPoster)}
           alt={actualTitle}
           fill
-          className='object-cover'
+          className='object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]'
           referrerPolicy='no-referrer'
           loading='lazy'
           onLoad={() => setIsLoading(true)}
@@ -536,199 +529,201 @@ export default function VideoCard({
           }}
         />
 
-        <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black-20 to-transparent opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100' />
+        {/* 底部暗角渐变遮罩 */}
+        <div className='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-95' />
 
-        {/* 播放按钮 */}
+        {/* 悬停播放按钮 */}
         {config.showPlayButton && (
-          <div className='absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition'>
-            <PlayCircleIcon
-              size={50}
-              strokeWidth={0.8}
-              className='text-white fill-transparent hover:fill-green-500 hover:scale-[1.1] transition'
-              onClick={(e) => {
-                e.stopPropagation(); // 阻止冒泡
-                handleClick(); // 只在点击按钮时触发播放
-              }}
-            />
+          <div className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100'>
+            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md ring-1 ring-white/25 transition-transform duration-300 group-hover:scale-105'>
+              <PlayCircleIcon
+                size={28}
+                strokeWidth={1.6}
+                className='text-emerald-400'
+              />
+            </div>
           </div>
         )}
 
-        {(config.showHeart ||
-          config.showFollowButton ||
-          config.showCheckCircle) && (
-          <div className='absolute bottom-3 inset-x-3 flex items-center justify-end opacity-0 translate-y-2 transition-all duration-300 ease-in-out group-hover:opacity-100 group-hover:translate-y-0 [gap:clamp(0px,4cqi,0.75rem)]'>
-            {config.showCheckCircle && onDelete && (
-              <Trash2
-                onClick={handleDeleteRecord}
-                size={20}
-                className='flex-shrink-0 text-white transition-all duration-300 ease-out hover:stroke-red-500 hover:scale-[1.1]'
-              />
-            )}
-            {config.showHeart && (
-              <Heart
-                onClick={handleToggleFavorite}
-                size={20}
-                className={`flex-shrink-0 transition-all duration-300 ease-out ${
-                  favorited
-                    ? 'fill-red-600 stroke-red-600'
-                    : 'fill-transparent stroke-white hover:stroke-red-400'
-                } hover:scale-[1.1]`}
-              />
-            )}
-            {config.showFollowButton && (
-              <button
-                type='button'
-                onClick={handleToggleFollowing}
-                className='flex-shrink-0 transition-all duration-300 ease-out hover:scale-[1.1]'
-                title={following ? '取消追更' : '加入追更'}
-                aria-label={following ? '取消追更' : '加入追更'}
-              >
-                <FollowingIcon
-                  filled={following}
-                  size={20}
-                  className={following ? 'text-amber-400' : 'text-white'}
-                />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* ⭐ 评分显示（左上角小圆圈，可跳转豆瓣或 Bangumi） */}
+        {/* 左上角评分或年份 */}
         {config.showRating && rate && actualDoubanId && (
-          <div className='absolute top-2 left-2 bg-pink-500 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md cursor-pointer hover:bg-pink-600 transition'>
+          <div className='absolute left-2 top-2 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-amber-300 backdrop-blur-md ring-1 ring-white/15'>
             {rate}
           </div>
         )}
 
-        {/* 📅 年份显示（左上角） */}
         {from === 'search' &&
           actualYear &&
           actualYear.toLowerCase() !== 'unknown' && (
-            <div className='absolute top-2 left-2 bg-black/60 text-white text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full shadow-md'>
+            <div className='absolute left-2 top-2 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-medium text-zinc-200 backdrop-blur-md ring-1 ring-white/15'>
               {actualYear}
             </div>
           )}
 
-        {/* 🔗 豆瓣/Bangumi跳转链接（左下角） */}
-        {config.showDoubanLink && actualDoubanId && (
-          <div
-            onClick={(e) => {
-              e.stopPropagation(); // 阻止触发卡片点击
-
-              if (isBangumi) {
-                // 动漫 → Bangumi
-                window.open(
-                  `https://bangumi.tv/subject/${actualDoubanId}`,
-                  '_blank'
-                );
-              } else {
-                // 默认 → 豆瓣
-                window.open(
-                  `https://movie.douban.com/subject/${actualDoubanId}`,
-                  '_blank'
-                );
-              }
-            }}
-            className='absolute bottom-2 left-2 bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out opacity-0 group-hover:opacity-100 cursor-pointer'
-            title={isBangumi ? '跳转到 Bangumi' : '跳转到豆瓣'}
-          >
-            <svg
-              width='16'
-              height='16'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-            >
-              <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'></path>
-              <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'></path>
-            </svg>
-          </div>
-        )}
-
-        {/* 集数 */}
+        {/* 右上角集数 */}
         {actualEpisodes && actualEpisodes > 1 && (
-          <div className='absolute top-2 right-2 bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
+          <div className='absolute right-2 top-2 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm'>
             {currentEpisode
               ? `${currentEpisode}/${actualEpisodes}`
-              : actualEpisodes}
+              : `${actualEpisodes}集`}
           </div>
         )}
 
-        {/* 播放源徽章 */}
-        {isAggregate && items && items.length > 0 && (
-          <div className='absolute bottom-2 right-2 flex flex-col items-end'>
-            <div className='relative group/sources'>
-              {/* 小圆圈按钮：默认显示 */}
-              <div
-                className='bg-gray-700 text-white text-xs sm:text-xs w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:bg-gray-600 hover:scale-[1.1] transition-all duration-300 ease-out cursor-pointer'
+        {/* 底部操作区：左侧豆瓣/Bangumi，右侧收藏/追更/删除/多源 */}
+        <div className='absolute inset-x-2 bottom-2 flex items-center justify-between gap-1.5'>
+          <div>
+            {config.showDoubanLink && actualDoubanId && (
+              <button
+                type='button'
                 onClick={(e) => {
                   e.stopPropagation();
-                  setShowSources((prev) => !prev); // 点击切换列表显示
+                  if (isBangumi) {
+                    window.open(
+                      `https://bangumi.tv/subject/${actualDoubanId}`,
+                      '_blank'
+                    );
+                  } else {
+                    window.open(
+                      `https://movie.douban.com/subject/${actualDoubanId}`,
+                      '_blank'
+                    );
+                  }
                 }}
+                className='flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-zinc-200 opacity-0 backdrop-blur-md ring-1 ring-white/15 transition-all duration-200 hover:bg-emerald-500 hover:text-white group-hover:opacity-100'
+                title={isBangumi ? '跳转到 Bangumi' : '跳转到豆瓣'}
               >
-                {items.length}
-              </div>
+                <svg
+                  width='14'
+                  height='14'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                >
+                  <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'></path>
+                  <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'></path>
+                </svg>
+              </button>
+            )}
+          </div>
 
-              {/* 播放源列表弹窗 */}
-              {showSources && (
-                <div className='absolute bottom-full mb-2 right-0 sm:right-0 z-50'>
-                  <div className='bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1 sm:p-1.5 min-w-[70px] sm:min-w-[90px] max-w-[120px] sm:max-w-[160px] max-h-20 sm:max-h-40 overflow-auto'>
-                    <div className='space-y-0.5 sm:space-y-1'>
+          <div className='flex items-center gap-1.5'>
+            {(config.showHeart ||
+              config.showFollowButton ||
+              config.showCheckCircle) && (
+              <div className='flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100'>
+                {config.showCheckCircle && onDelete && (
+                  <button
+                    type='button'
+                    onClick={handleDeleteRecord}
+                    className='flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-zinc-200 backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-rose-500 hover:text-white'
+                    title='删除记录'
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+                {config.showHeart && (
+                  <button
+                    type='button'
+                    onClick={handleToggleFavorite}
+                    className='flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-zinc-200 backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-rose-500/80 hover:text-white'
+                    title={favorited ? '取消收藏' : '加入收藏'}
+                  >
+                    <Heart
+                      size={14}
+                      className={
+                        favorited
+                          ? 'fill-rose-500 stroke-rose-500'
+                          : 'fill-transparent stroke-current'
+                      }
+                    />
+                  </button>
+                )}
+                {config.showFollowButton && (
+                  <button
+                    type='button'
+                    onClick={handleToggleFollowing}
+                    className='flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-zinc-200 backdrop-blur-md ring-1 ring-white/15 transition-colors hover:bg-amber-500/80 hover:text-white'
+                    title={following ? '取消追更' : '加入追更'}
+                    aria-label={following ? '取消追更' : '加入追更'}
+                  >
+                    <FollowingIcon
+                      filled={following}
+                      size={14}
+                      className={following ? 'text-amber-400' : 'text-current'}
+                    />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 聚合源数量徽章 */}
+            {isAggregate && items && items.length > 0 && (
+              <div className='relative'>
+                <button
+                  type='button'
+                  className='flex h-6 min-w-6 items-center justify-center rounded-full bg-black/75 px-1.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-md ring-1 ring-white/20 transition-colors hover:bg-emerald-500 hover:text-white'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowSources((prev) => !prev);
+                  }}
+                  title={`共 ${items.length} 个播放源`}
+                >
+                  {items.length}
+                </button>
+
+                {showSources && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className='absolute bottom-full right-0 z-50 mb-2 w-36 max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-zinc-900/95 p-2 text-xs text-zinc-100 shadow-2xl backdrop-blur-xl'
+                  >
+                    <div className='space-y-1'>
                       {items.map((item, idx) => (
                         <div
                           key={idx}
-                          className='flex items-center gap-1 sm:gap-1.5'
+                          className='flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/5'
                         >
-                          <div className='w-0.5 h-0.5 sm:w-1 sm:h-1 bg-blue-400 rounded-full flex-shrink-0'></div>
-                          <span
-                            className='truncate text-[10px] sm:text-xs leading-tight'
-                            title={item.source_name}
-                          >
+                          <span className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-400' />
+                          <span className='truncate text-[11px]'>
                             {item.source_name}
                           </span>
                         </div>
                       ))}
                     </div>
-
-                    {/* 小箭头 */}
-                    <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90'></div>
                   </div>
-                </div>
-              )}
-              {/* 播放源列表弹窗 */}
-            </div>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
+      {/* 播放进度条 */}
       {config.showProgress && !hideProgress && progress !== undefined && (
-        <div className='mt-1 h-1 w-full bg-gray-200 rounded-full overflow-hidden'>
+        <div className='mt-1.5 h-1 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800'>
           <div
-            className='h-full bg-green-500 transition-all duration-500 ease-out'
+            className='h-full bg-emerald-500 transition-all duration-500 ease-out'
             style={{ width: `${progress}%` }}
           />
         </div>
       )}
 
-      <div className='mt-2 text-center'>
-        <div className='relative'>
-          <span className='block text-sm font-semibold truncate text-gray-900 dark:text-gray-100 transition-colors duration-300 ease-in-out group-hover:text-green-600 dark:group-hover:text-green-400 peer'>
-            {actualTitle}
-          </span>
-          <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap pointer-events-none'>
-            {actualTitle}
-            <div className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800'></div>
-          </div>
-        </div>
+      {/* 标题与来源标签 */}
+      <div className='mt-2 px-0.5 text-center'>
+        <p
+          className='truncate text-sm font-medium text-zinc-800 transition-colors duration-200 group-hover:text-emerald-600 dark:text-zinc-100 dark:group-hover:text-emerald-400'
+          title={actualTitle}
+        >
+          {actualTitle}
+        </p>
         {config.showSourceName && source_name && (
-          <span className='block text-xs text-gray-500 dark:text-gray-400 mt-1'>
-            <span className='inline-block border rounded px-2 py-0.5 border-gray-500/60 dark:border-gray-400/60 transition-all duration-300 ease-in-out group-hover:border-green-500/60 group-hover:text-green-600 dark:group-hover:text-green-400'>
+          <div className='mt-1'>
+            <span className='inline-block max-w-full truncate rounded-md border border-zinc-300/80 bg-zinc-100/70 px-2 py-0.5 text-[11px] text-zinc-600 transition-colors group-hover:border-emerald-500/40 group-hover:text-emerald-600 dark:border-white/10 dark:bg-zinc-800/70 dark:text-zinc-400 dark:group-hover:text-emerald-400'>
               {source_name}
             </span>
-          </span>
+          </div>
         )}
       </div>
 
