@@ -24,7 +24,6 @@ export const runtime = 'edge';
 
 const inter = Inter({ subsets: ['latin'] });
 
-// 动态生成 metadata，支持配置更新后的标题变化
 export async function generateMetadata(): Promise<Metadata> {
   let siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MoonTV';
   if (process.env.NEXT_PUBLIC_STORAGE_TYPE !== 'localstorage') {
@@ -96,7 +95,6 @@ export default async function RootLayout({
     autoUpdateEnabled = config.SubscriptionConfig?.autoUpdate === true;
   }
 
-  // 将运行时配置注入到全局 window 对象，供客户端在运行时读取
   const runtimeConfig = {
     STORAGE_TYPE: process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage',
     ENABLE_REGISTER: enableRegister,
@@ -119,7 +117,6 @@ export default async function RootLayout({
           content='width=device-width, initial-scale=1.0, viewport-fit=cover'
         />
         <link rel='apple-touch-icon' href='/icons/icon-192x192.png' />
-        {/* 将配置序列化后直接写入脚本，浏览器端可通过 window.RUNTIME_CONFIG 获取 */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
           dangerouslySetInnerHTML={{
@@ -128,7 +125,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} min-h-screen bg-white text-gray-900 dark:bg-black dark:text-gray-200`}
+        className={`${inter.className} min-h-screen text-zinc-900 antialiased selection:bg-emerald-500/20 selection:text-emerald-300 dark:bg-[#0b0d12] dark:text-zinc-100`}
       >
         <ThemeProvider
           attribute='class'
@@ -141,14 +138,11 @@ export default async function RootLayout({
             <SiteProvider siteName={siteName} announcement={announcement}>
               <NavigationLoadingIndicator />
               <UserOnlineUpdate />
-              
-              {/* 条件导航栏 - 根据路径自动判断是否显示 */}
+
               <ConditionalNav />
-              
-              {/* 全局下载管理器 - 只渲染一次，被所有导航栏共享 */}
+
               <GlobalDownloadManager />
-              
-              {/* 页面内容 */}
+
               <div className='relative w-full'>
                 <main
                   className='flex-1 mb-14 md:mb-0'
@@ -159,7 +153,7 @@ export default async function RootLayout({
                   {children}
                 </main>
               </div>
-              
+
               <GlobalErrorIndicator />
               {autoUpdateEnabled && <SubscriptionAutoUpdate />}
             </SiteProvider>
